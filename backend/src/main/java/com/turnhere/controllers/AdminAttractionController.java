@@ -1,0 +1,60 @@
+package com.turnhere.controllers;
+
+import com.turnhere.dto.AttractionRequest;
+import com.turnhere.models.Attraction;
+import com.turnhere.models.City;
+import com.turnhere.repository.AttractionRepository;
+import com.turnhere.repository.CityRepository;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/admin/attractions")
+@CrossOrigin(origins = "http://localhost:3000")
+public class AdminAttractionController {
+
+    private final CityRepository cityRepository;
+    private final AttractionRepository attractionRepository;
+
+    public AdminAttractionController(CityRepository cityRepository,
+                                     AttractionRepository attractionRepository) {
+        this.cityRepository = cityRepository;
+        this.attractionRepository = attractionRepository;
+    }
+
+    @PostMapping
+    public ResponseEntity<Attraction> create(@RequestBody AttractionRequest request) {
+
+        City city = cityRepository.findById(request.getCityId())
+                .orElseThrow(() -> new RuntimeException("City not found"));
+
+        Attraction attraction = new Attraction();
+        attraction.setName(request.getName());
+
+        // ⬇️ THIS IS THE FIX
+        attraction.setType(Attraction.Type.valueOf(request.getType()));
+
+        attraction.setDescription(request.getDescription());
+        attraction.setAddress(request.getAddress());
+        attraction.setCity(city);
+
+        Attraction saved = attractionRepository.save(attraction);
+        return ResponseEntity.ok(saved);
+    }
+
+    @GetMapping
+    public ResponseEntity<List<Attraction>> getAll() {
+        return ResponseEntity.ok(attractionRepository.findAll());
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        if (!attractionRepository.existsById(id)) {
+            throw new RuntimeException("Attraction not found");
+        }
+        attractionRepository.deleteById(id);
+        return ResponseEntity.noContent().build();
+    }
+}
